@@ -7,11 +7,12 @@ const path=name=>new URL(name,import.meta.url)
 const read=name=>readFileSync(path(name),'utf8').trim()
 const vars=existsSync(path('../.dev.vars'))?parseEnv(read('../.dev.vars')):{}
 const file=path('.quota.json')
+let sessions={}
 let queue=Promise.resolve()
 const limits=new Limits({storage:{transaction(fn){
  const next=queue.then(()=>fn({
- get:()=>existsSync(file)?JSON.parse(read('.quota.json')):undefined,
- put:(_,v)=>{writeFileSync(path('.quota.tmp'),JSON.stringify(v));renameSync(path('.quota.tmp'),file)}
+ get:key=>key==="sessions"?structuredClone(sessions):existsSync(file)?JSON.parse(read('.quota.json')):undefined,
+ put:(key,v)=>{if(key==="sessions"){sessions=v;return}writeFileSync(path('.quota.tmp'),JSON.stringify(v));renameSync(path('.quota.tmp'),file)}
  }))
  queue=next.catch(()=>{})
  return next
