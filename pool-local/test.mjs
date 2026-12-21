@@ -35,6 +35,14 @@ test('paid path validates code, selections and quota before mock API',async t=>{
   assert.equal(init.body.get('n'),'1')
   return Response.json({data:[{b64_json:'mock'}]})
  })
+ const check=async code=>{
+  const body=JSON.stringify({code})
+  return (await app.fetch(request('/designer/check-code',{cookie,origin,'content-type':'application/json','content-length':String(body.length)},body),env)).status
+ }
+ assert.equal(await check('invalid'),403)
+ assert.equal(await check(env.RENDER_CODE),200)
+ assert.equal(calls,0)
+ assert.equal(db.has('pilot'),false)
  const input={choices,placement:[.5,.5,55,0,40],photo:'data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(150).fill(0),255,217]).toString('base64'),consent:true,code:env.RENDER_CODE}
  const run=async overrides=>{
  const body=JSON.stringify({...input,...overrides})

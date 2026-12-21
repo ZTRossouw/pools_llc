@@ -113,6 +113,12 @@ export default {async fetch(req,env){
  }
  if(!await session('check',token))return path==='/designer/'&&req.method==='GET'?login():reply('Please sign in again.',401)
  const ai=!!(env.FARWELL_OPENAI_API_KEY&&env.RENDER_CODE?.length>=16&&env.RENDER_CODE!==env.DESIGNER_PASSWORD&&env.ENABLE_PAID_RENDERING==='true'&&env.LIMITS)
+ if(req.method==='POST'&&path==='/designer/check-code'){
+  if(!ai||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply('Forbidden',403)
+  if(Number(req.headers.get('content-length')||9999)>1024)return reply('Invalid code',400)
+  const data=await req.json().catch(()=>null)
+  return await matches(data?.code,env.RENDER_CODE)?reply('Verified'):reply('Invalid code',403)
+ }
  if(req.method==='POST'&&path==='/designer/render')return ai?await render(req,env):reply('Rendering disabled',403)
  if(req.method!=='GET')return reply('Method not allowed',405)
  if(path==='/designer/')return reply(assets['studio.html'].replace('AI_STATE',String(ai)),200,'text/html')
