@@ -33,7 +33,7 @@ async function matches(a,b){
  return !x.reduce((diff,n,i)=>diff|(n^y[i]),0)
 }
 function reply(text,status=200,type='text/plain',extra={}){
- return new Response(text,{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src blob: data:; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",...extra}})
+ return new Response(text,{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src blob: data:; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",...extra}})
 }
 const options=Object.assign({},...Object.values(groups))
 function promptFor({choices,placement:p}){

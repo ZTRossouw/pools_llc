@@ -14,6 +14,9 @@ async function login(password=env.DESIGNER_PASSWORD){
 const request=(path,headers={},body)=>new Request(origin+path,{headers,method:body?'POST':'GET',body})
 test('public home and private designer',async()=>{
  for(const [path,status] of [['/',200],['/.dev.vars',404],['/designer/',200],['/designer/studio.js',401],['/designer/render',401]])assert.equal((await app.fetch(request(path),env)).status,status)
+ const form=await app.fetch(request('/designer/'),env)
+ assert.equal(form.headers.get('referrer-policy'),'same-origin')
+ assert.equal((await app.fetch(request('/designer/login',{origin:'https://elsewhere.test'},'test'),env)).status,403)
  assert.match(await (await login('invalid')).text(),/Check your username/)
  const result=await login()
  assert.equal(result.status,303)
