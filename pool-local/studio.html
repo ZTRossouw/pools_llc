@@ -6,8 +6,9 @@
 <main><h1>Design your backyard pool</h1><section><article>
 <canvas id="yard" width="1200" height="720" aria-label="Pool placement sketch"></canvas>
 <div class="row"><button class="upload" id="choose">Choose yard photo</button><input type="file" accept="image/jpeg,image/webp,image/png" id="file" hidden><button id="clear">Remove photo</button><button id="save">Save sketch</button></div>
-<div class="row"><label>Pool width<input type="range" id="scale" min="10" max="90" value="54"></label><label>Rotation<input type="range" id="angle" min="-180" max="180" value="0"></label><label>Perspective<input type="range" id="depth" min="18" max="100" value="62"></label></div>
-<p>Drag the pool to place it. The sketch shows approximate placement, steps, liner color and cover. Other choices go into your design summary and AI request.</p>
+<div class="row"><label>Pool width<input type="range" id="scale" min="10" max="90" value="54"></label><label>Rotation <output id="degrees" for="angle">0&deg;</output><input type="range" id="angle" min="-180" max="180" value="0"></label><label>Perspective<input type="range" id="depth" min="18" max="100" value="62"></label></div>
+<div class="row" role="group" aria-label="Adjust rotation"><button data-turn="-1">&minus;1&deg;</button><button data-turn="1">+1&deg;</button><button data-turn="90">Turn 90&deg;</button><button data-turn="0">Reset rotation</button></div>
+<p>Drag the pool to place it. Set perspective to 100 for a top-down view. The sketch shows approximate placement, steps, liner color and cover. Other choices go into your design summary and AI request.</p>
 <label><input type="checkbox" id="rights"> I have permission to use this photo and am responsible for what I submit. It contains no identifiable people or sensitive information.</label>
 <p id="privacy">Your photo stays in this browser while you design. Choose a JPG, PNG or WebP up to 10 MB.</p>
 <label id="access" hidden>Private render code <input id="code" type="password" autocomplete="off" maxlength="128"><br>Each AI preview uses one paid request. Sketches are free.</label><label id="permission" hidden><input type="checkbox" id="consent"> I authorize sending my photo and design to OpenAI to create this preview. OpenAI may retain content for abuse monitoring for up to 30 days, subject to exceptions. No marketing use.</label>

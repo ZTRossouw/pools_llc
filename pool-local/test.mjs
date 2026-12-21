@@ -52,3 +52,17 @@ test('paid path validates code, selections and quota before mock API',async t=>{
  assert.equal(await run({}),429)
  assert.equal(calls,1)
 })
+
+test('ground rotation preserves the pivot and projects the near end larger',()=>{
+ const source=readFileSync('pool-local/studio.js','utf8')
+ const project=Function(source.slice(source.indexOf('function poolProjection'),source.indexOf('let drag'))+';return poolProjection')()
+ for(const angle of [-180,-90,-30,0,45,90,180]){
+  const point=project(angle,.62,500)
+  assert.equal(Math.hypot(...point(0,.5)),0)
+  const top=project(angle,1,500)
+  assert.ok(Math.abs(Math.hypot(...top(1,.5))-250)<1e-6)
+  assert.ok(Math.abs(Math.hypot(...top(0,1))-125)<1e-6)
+ }
+ const quarter=project(90,.62,500)
+ assert.ok(quarter(1,.5)[1]>-quarter(-1,.5)[1])
+})

@@ -15,7 +15,7 @@ function refresh(){
  version++;el('download').hidden=true;el('result').removeAttribute('src');el('download').removeAttribute('href')
  for(const [child,parent] of [['Cover fabric','Automatic cover'],['Slide position','Slide'],['Jet placement','Deck jets']])fields[child].parentElement.hidden=!index(parent)
  el('render').disabled=busy||!ai||!el('code').value||!photo||!el('rights').checked||!el('consent').checked
- el('status').textContent=busy?'Rendering…':!ai?'Sketch mode · Paid AI rendering is off.':!photo?'Choose a photo to render.':el('render').disabled?'Enter the render code and confirm both permissions.':'Ready for a paid render.'
+ el('status').textContent=busy?'Rendering…':!ai?'Sketch mode · AI previews are unavailable. You can still save your sketch and design details.':!photo?'Choose a photo to render.':el('render').disabled?'Enter the render code and confirm both permissions.':'Ready for a paid render.'
  const w=c.width,h=c.height,g=ctx
  if(photo)g.drawImage(photo,0,0)
  else{
@@ -23,36 +23,63 @@ function refresh(){
  for(let i=0;i<w;i+=32)for(let j=0;j<h;j+=32)g.fillRect(i,j,3,3)
  g.fillStyle='#305950';g.font='bold 20px Arial';g.fillText('PLACEMENT SKETCH   /   '+fields.Size.value,36,50)
  }
- g.save();g.translate(w*x,h*y);g.rotate(el('angle').value*Math.PI/180)
- const a=w*el('scale').value/200*[1,16/18,20/18][index('Size')]
- g.scale(a,a*el('depth').value/100)
- function band(t,b,color){
- g.fillStyle=color;g.beginPath()
- for(const [side,v] of [[-1,t],[1,t],[1,b],[-1,b]])g.lineTo(side*(.86+.28*v),v-.5)
- g.closePath();g.fill()
+ const angle=Number(el('angle').value)
+ el('degrees').textContent=angle+'\u00b0'
+ const length=w*el('scale').value/100*[1,16/18,20/18][index('Size')]
+ const project=poolProjection(angle,el('depth').value/100,length)
+ function band(t,b,color,left=-1,right=1){
+  g.fillStyle=color;g.beginPath()
+  for(const [u,v] of [[left,t],[right,t],[right,b],[left,b]]){
+   const [dx,dy]=project(u,v)
+   g.lineTo(w*x+dx,h*y+dy)
+  }
+  g.closePath();g.fill()
  }
- g.shadowColor='#1238';g.shadowBlur=18;band(0,1,'#fff8e8');g.shadowBlur=0
- g.scale(.955,.91)
+ g.save();g.shadowColor='#1238';g.shadowBlur=18;band(-.045,1.045,'#fff8e8',-1.045,1.045);g.restore()
  band(0,1,['#148db0','#195383','#29b9b3','#60bddd','#467488'][index('Water color')])
  for(let i=0;i<24;i++)band(i/24,i/24+.004,'#ffffff24')
- g.save();if(index('Entry'))g.scale(1,-.85)
- if(index('Steps')<4){
- const k=index('Steps');g.translate([0,-.68,.68,0][k],0);g.scale(k?.34:.97,1)
- for(let i=0;i<3;i++)band(.75+i*.081,.824+i*.081,'#ffffff58')
+ const k=index('Steps')
+ if(k<4){
+  const [l,r]=[[-1,1],[-1,-.32],[.32,1],[-.34,.34]][k]
+  for(let i=0;i<3;i++){
+   const t=i*.082
+   if(index('Entry'))band(t,t+.076,'#ffffff58',l,r)
+   else band(1-t-.076,1-t,'#ffffff58',l,r)
+  }
  }
- g.restore()
  if(index('Automatic cover')>=2)band(index('Automatic cover')===2?.69:0,1,['#445e80','#192e49','#838889','#c1ac86','#285344'][index('Cover fabric')])
- g.restore()
 }
 const summary=()=>['Rectangular vinyl pool',...Object.entries(fields).filter(([,f])=>!f.parentElement.hidden).map(([n,f])=>n+': '+f.value),
  'Center: '+Math.round(x*100)+'%, '+Math.round(y*100)+'%. Long axis width in image: '+Math.round(el('scale').value*[1,16/18,20/18][index('Size')])+'%. Clockwise degrees: '+el('angle').value+'. Perspective: '+el('depth').value+'%.','Concept only. Verify dimensions, depth, equipment and safety on site.'].join('\n')
-function place(e){
- const r=c.getBoundingClientRect(),s=Math.min(r.width/c.width,r.height/c.height)
- const pos=(p,n)=>Math.max(0,Math.min(1,.5+p/(n*s)))
- x=pos(e.clientX-r.left-r.width/2,c.width);y=pos(e.clientY-r.top-r.height/2,c.height);refresh()
+function poolProjection(degrees,depth,length){
+ const theta=degrees*Math.PI/180,cos=Math.cos(theta),sin=Math.sin(theta)
+ return (u,v)=>{
+  const across=u/2,away=(v-.5)/2
+  const horizontal=across*cos-away*sin, vertical=across*sin+away*cos
+  const factor=length/(1-vertical*(1-depth)*.95)
+  return [horizontal*factor,vertical*depth*factor]
+ }
 }
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);place(e)}
-c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))place(e)}
+let drag
+c.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ const r=c.getBoundingClientRect(),s=Math.min(r.width/c.width,r.height/c.height)
+ drag={x,y,left:e.clientX,top:e.clientY,w:c.width*s,h:c.height*s}
+ c.setPointerCapture(e.pointerId)
+}
+c.onpointermove=e=>{
+ if(!drag||!c.hasPointerCapture(e.pointerId))return
+ const clamp=n=>Math.max(0,Math.min(1,n))
+ x=clamp(drag.x+(e.clientX-drag.left)/drag.w)
+ y=clamp(drag.y+(e.clientY-drag.top)/drag.h)
+ refresh()
+}
+c.onlostpointercapture=()=>{drag=null}
+for(const button of document.querySelectorAll('[data-turn]'))button.onclick=()=>{
+ const value=Number(el('angle').value)+Number(button.dataset.turn)
+ el('angle').value=button.dataset.turn==='0'?0:value>180?value-360:value< -180?value+360:value
+ refresh()
+}
 document.oninput=e=>{if(e.target!==el('file'))refresh()}
 el('permission').hidden=el('access').hidden=!ai
 el('choose').onclick=()=>el('file').click()
