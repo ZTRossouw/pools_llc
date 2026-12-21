@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import app,{Limits} from './bundle.mjs'
 import {readFileSync} from 'node:fs'
 const choices=Function(readFileSync('pool-local/options.js','utf8')+'; return Object.fromEntries(Object.entries(Object.assign({},...Object.values(groups))).map(([k,v])=>[k,v.split("|")[0]]))')()
-const origin='https://example.test', env={DESIGNER_PASSWORD:'fixture-password',RENDER_CODE:'fixture-render-code',ENABLE_PAID_RENDERING:'true',FARWELL_OPENAI_API_KEY:'fixture'}
+const origin='https://example.test', env={DESIGNER_PASSWORD:'fixture-password',ENABLE_PAID_RENDERING:'true',FARWELL_OPENAI_API_KEY:'fixture'}
 const db=new Map()
 const store=new Limits({storage:{transaction:fn=>fn({get:k=>db.get(k),put:(k,v)=>db.set(k,v)})}})
 env.LIMITS={get:()=>store,idFromName:n=>n}
@@ -27,7 +27,7 @@ test('public home and private designer',async()=>{
  await app.fetch(request('/designer/logout',{origin,cookie},'logout'),env)
  assert.equal((await app.fetch(request('/designer/studio.js',{cookie}),env)).status,401)
 })
-test('paid path validates code, selections and quota before mock API',async t=>{
+test('paid path validates session, permissions, selections and quota before mock API',async t=>{
  let calls=0
  const cookie=(await login()).headers.get('set-cookie').split(';')[0]
  t.mock.method(globalThis,'fetch',async(url,init)=>{
@@ -35,20 +35,16 @@ test('paid path validates code, selections and quota before mock API',async t=>{
   assert.equal(init.body.get('n'),'1')
   return Response.json({data:[{b64_json:'mock'}]})
  })
- const check=async code=>{
-  const body=JSON.stringify({code})
-  return (await app.fetch(request('/designer/check-code',{cookie,origin,'content-type':'application/json','content-length':String(body.length)},body),env)).status
- }
- assert.equal(await check('invalid'),403)
- assert.equal(await check(env.RENDER_CODE),200)
- assert.equal(calls,0)
- assert.equal(db.has('pilot'),false)
- const input={choices,placement:[.5,.5,55,0,40],photo:'data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(150).fill(0),255,217]).toString('base64'),consent:true,code:env.RENDER_CODE}
+ const input={choices,placement:[.5,.5,55,0,40],photo:'data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(150).fill(0),255,217]).toString('base64'),consent:true,rights:true}
  const run=async overrides=>{
  const body=JSON.stringify({...input,...overrides})
  return (await app.fetch(request('/designer/render',{cookie,origin,'content-type':'application/json','content-length':String(Buffer.byteLength(body))},body),env)).status
  }
- assert.equal(await run({code:'wrong'}),403)
+ assert.equal((await app.fetch(request('/designer/render',{origin},JSON.stringify(input)),env)).status,401)
+ const page=await (await app.fetch(request('/designer/',{cookie}),env)).text()
+ assert.match(page,/data-ai="true"/)
+ assert.doesNotMatch(page,/render code/i)
+ assert.equal(await run({rights:false}),403)
  assert.equal(await run({consent:false}),403)
  assert.equal(await run({choices:{}}),400)
  assert.equal(await run({}),200)

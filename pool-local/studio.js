@@ -11,33 +11,14 @@ for(const [title,options] of Object.entries(groups)){
 }
 let photo=null,x=.5,y=.55,version=0,busy=false
 const index=n=>fields[n].selectedIndex
-let verified='',timer
 function updateReady(){
  const missing=[]
  if(!photo)missing.push('choose a yard photo')
  if(!el('rights').checked)missing.push('confirm photo permission')
- if(!verified||verified!==el('code').value.trim())missing.push('verify your render code')
  if(!el('consent').checked)missing.push('authorize sending the photo to OpenAI')
  el('render').disabled=busy||!ai||missing.length>0
  el('render').textContent=busy?'Generating preview…':'Generate AI preview'
  el('status').textContent=busy?'Rendering your photo. Please wait.':!ai?'Sketch mode · AI previews are unavailable. You can still save your sketch and design details.':missing.length?'Next: '+missing.join(', ')+'.':'Ready. Click Generate AI preview to use one paid request.'
-}
-function checkCode(){
- clearTimeout(timer)
- verified=''
- const code=el('code').value.trim(), feedback=el('codeFeedback')
- updateReady()
- feedback.textContent=code?'Checking code…':'Enter your private render code. Checking it is free.'
- if(!code||!ai)return
- timer=setTimeout(async()=>{
-  try{
-   const res=await fetch('/designer/check-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})})
-   if(code!==el('code').value.trim())return
-   if(res.ok){verified=code;feedback.textContent='Code verified. No paid request yet.'}
-   else feedback.textContent=res.status===401?'Session expired. Sign in again.':res.status===403?'Code not recognized. Use the private render code, not the sign-in password.':'Could not verify. Re-enter the code to retry.'
-  }catch{if(code===el('code').value.trim())feedback.textContent='Connection failed. Re-enter the code to retry.'}
-  updateReady()
- },450)
 }
 function refresh(){
  version++;el('download').hidden=true;el('result').removeAttribute('src');el('download').removeAttribute('href')
@@ -108,11 +89,10 @@ for(const button of document.querySelectorAll('[data-turn]'))button.onclick=()=>
  refresh()
 }
 document.oninput=e=>{
- if(e.target===el('code'))checkCode()
- else if([el('rights'),el('consent')].includes(e.target))updateReady()
+if([el('rights'),el('consent')].includes(e.target))updateReady()
  else if(e.target!==el('file'))refresh()
 }
-el('permission').hidden=el('access').hidden=!ai
+el('permission').hidden=!ai
 el('choose').onclick=()=>el('file').click()
 let ticket=0
 el('clear').onclick=()=>{
@@ -140,7 +120,7 @@ el('render').onclick=async()=>{
  document.querySelector('section').inert=true
  let message
  try{
- const response=await fetch('/designer/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:photo.toDataURL('image/jpeg',.9),choices:Object.fromEntries(Object.entries(fields).map(([n,f])=>[n,f.value])),placement:[x,y,+el('scale').value,+el('angle').value,+el('depth').value],code:verified,consent:true})})
+ const response=await fetch('/designer/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:photo.toDataURL('image/jpeg',.9),choices:Object.fromEntries(Object.entries(fields).map(([n,f])=>[n,f.value])),placement:[x,y,+el('scale').value,+el('angle').value,+el('depth').value],rights:true,consent:true})})
  const data=await response.text()
  if(!response.ok)throw Error(data)
  if(version===id){
