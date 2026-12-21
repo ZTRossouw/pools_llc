@@ -1,0 +1,8 @@
+pool-local/.password
+.codex-attachments/
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+pool-local/.quota*
+pool-local/bundle.mjs

@@ -1,0 +1,28 @@
+{
+  "name": "pools-llc",
+  "main": "pool-local/bundle.mjs",
+  "compatibility_date": "2026-01-01",
+  "build": {
+    "command": "node pool-local/build.mjs"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIMITS",
+        "class_name": "Limits"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Limits"
+      ]
+    }
+  ],
+  "vars": {
+    "DESIGNER_PASSWORD_HASH": "5a1023c1cbd322bfb1eaf0caa0b2cbdd15189377f99225831c011397cfc627be",
+    "ENABLE_PAID_RENDERING": "false"
+  }
+}

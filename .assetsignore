@@ -4,3 +4,10 @@
 wrangler.jsonc
 wrangler.toml
 .assetsignore
+
+/pool-local/*
+/.codex-attachments/*
+/.dev.vars*
+/.env*
+/node_modules/*
+/package*.json

@@ -1,0 +1,1 @@
+{"name":"farwell-preview","private":true,"scripts":{"start":"node pool-local/server.mjs","test":"node pool-local/build.mjs && node --test pool-local/test.mjs","build":"node pool-local/build.mjs"},"devDependencies":{"wrangler":"4.176.0"}}
