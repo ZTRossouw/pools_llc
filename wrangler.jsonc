@@ -23,6 +23,6 @@
   ],
   "vars": {
     "DESIGNER_PASSWORD_HASH": "5a1023c1cbd322bfb1eaf0caa0b2cbdd15189377f99225831c011397cfc627be",
-    "ENABLE_PAID_RENDERING": "false"
+    "ENABLE_PAID_RENDERING": "true"
   }
 }
